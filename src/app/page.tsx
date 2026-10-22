@@ -1,0 +1,298 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { Plus, RefreshCw, Activity, Calendar, Shield, LogOut, Filter } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { UserAvatar } from "@/components/wardflow/badges";
+import { DashboardStats } from "@/components/wardflow/dashboard-stats";
+import { TabNav, type ModuleKey } from "@/components/wardflow/tab-nav";
+import { CaseCard, type CaseListItem } from "@/components/wardflow/case-card";
+import { CaseDetailDrawer } from "@/components/wardflow/case-detail-drawer";
+import { CreateCaseDialog } from "@/components/wardflow/create-case-dialog";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+
+type FilterKey = "all" | "mine" | "attention";
+const FILTER_LABELS: Record<FilterKey, string> = {
+  all: "All cases",
+  mine: "My cases",
+  attention: "Needs my attention",
+};
+
+interface DashboardData {
+  user: {
+    id: string;
+    name: string;
+    role: string;
+    department: string | null;
+    avatarColor: string;
+    email: string;
+  };
+  modules: { type: ModuleKey; total: number; needsAttention: number; myOwned: number }[];
+  totals: {
+    needsAttention: number;
+    myOwned: number;
+    myAssignments: number;
+    pendingNotifications: number;
+  };
+}
+
+export default function Home() {
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [activeModule, setActiveModule] = useState<ModuleKey>("leave");
+  const [filter, setFilter] = useState<FilterKey>("all");
+  const [cases, setCases] = useState<CaseListItem[]>([]);
+  const [loadingCases, setLoadingCases] = useState(false);
+  const [drawerCaseId, setDrawerCaseId] = useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+  const { toast } = useToast();
+
+  const loadDashboard = useCallback(async () => {
+    try {
+      const res = await fetch("/api/dashboard");
+      const data = await res.json();
+      if (data.user) setDashboard(data);
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
+
+  const loadCases = useCallback(async () => {
+    setLoadingCases(true);
+    try {
+      const res = await fetch(`/api/cases?type=${activeModule}&filter=${filter}`);
+      const data = await res.json();
+      setCases(data.cases || []);
+    } catch (e) {
+      console.error(e);
+      toast({ title: "Failed to load cases", variant: "destructive" });
+    } finally {
+      setLoadingCases(false);
+    }
+  }, [activeModule, filter, toast]);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  useEffect(() => {
+    loadCases();
+  }, [loadCases]);
+
+  const handleSeed = async () => {
+    setSeeding(true);
+    try {
+      const res = await fetch("/api/seed", { method: "POST" });
+      const data = await res.json();
+      if (data.success) {
+        toast({
+          title: "Demo data seeded",
+          description: `${data.users} users, ${data.cases} cases, ${data.wards} ward.`,
+        });
+        await loadDashboard();
+        await loadCases();
+      } else {
+        throw new Error(data.error);
+      }
+    } catch (e: any) {
+      toast({ title: "Seed failed", description: e.message, variant: "destructive" });
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  const handleCaseClick = (id: string) => {
+    setDrawerCaseId(id);
+    setDrawerOpen(true);
+  };
+
+  const handleCaseUpdated = useCallback(() => {
+    loadDashboard();
+    loadCases();
+  }, [loadDashboard, loadCases]);
+
+  const counts = (["leave", "gl", "discharge"] as ModuleKey[]).reduce(
+    (acc, key) => {
+      const m = dashboard?.modules.find((m) => m.type === key);
+      acc[key] = {
+        total: m?.total || 0,
+        needsAttention: m?.needsAttention || 0,
+      };
+      return acc;
+    },
+    {} as Record<ModuleKey, { total: number; needsAttention: number }>
+  );
+
+  const hasAnyData = dashboard?.totals.myOwned !== undefined && (dashboard.totals.myOwned > 0 || dashboard.totals.myAssignments > 0 || cases.length > 0 || dashboard.totals.needsAttention > 0);
+  const showEmptyState = !hasAnyData && !loadingCases && cases.length === 0;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50">
+      {/* Header */}
+      <header className="border-b bg-white sticky top-0 z-40">
+        <div className="mx-auto max-w-6xl px-3 sm:px-4 py-2 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="h-8 w-8 rounded-md bg-teal-700 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+              W
+            </div>
+            <div className="min-w-0">
+              <div className="font-semibold text-sm sm:text-base text-slate-900 truncate">
+                WardFlow
+              </div>
+              <div className="text-[10px] sm:text-xs text-slate-500 truncate">
+                Coordination app for doctors
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleSeed}
+              disabled={seeding}
+              className="text-xs"
+              title="Reset demo data"
+            >
+              <RefreshCw className={cn("h-3.5 w-3.5", seeding && "animate-spin")} />
+              <span className="hidden sm:inline ml-1">Reset demo</span>
+            </Button>
+            {dashboard?.user && (
+              <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-slate-50">
+                <UserAvatar
+                  name={dashboard.user.name}
+                  color={dashboard.user.avatarColor}
+                  size="sm"
+                />
+                <div className="hidden sm:block min-w-0">
+                  <div className="text-xs font-medium text-slate-900 truncate">
+                    {dashboard.user.name}
+                  </div>
+                  <div className="text-[10px] text-slate-500 truncate">
+                    {dashboard.user.role} · {dashboard.user.department}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Tab nav */}
+      <TabNav active={activeModule} onChange={setActiveModule} counts={counts} />
+
+      {/* Main content */}
+      <main className="flex-1 mx-auto max-w-6xl w-full px-3 sm:px-4 py-4 sm:py-6 space-y-4">
+        {/* Dashboard stats */}
+        {dashboard && (
+          <DashboardStats totals={dashboard.totals} />
+        )}
+
+        {/* Action bar */}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <Filter className="h-4 w-4 text-slate-400" />
+            <Select value={filter} onValueChange={(v) => setFilter(v as FilterKey)}>
+              <SelectTrigger className="h-8 w-[180px] text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(FILTER_LABELS) as FilterKey[]).map((k) => (
+                  <SelectItem key={k} value={k}>
+                    {FILTER_LABELS[k]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button
+            onClick={() => setCreateOpen(true)}
+            size="sm"
+            className="bg-teal-700 hover:bg-teal-800"
+          >
+            <Plus className="h-4 w-4 mr-1" />
+            <span className="hidden sm:inline">New</span>{" "}
+            {activeModule === "leave" ? "leave" : activeModule === "gl" ? "GL" : "discharge"}
+          </Button>
+        </div>
+
+        {/* Cases list */}
+        {loadingCases ? (
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-20 bg-white border border-slate-200 rounded-lg animate-pulse" />
+            ))}
+          </div>
+        ) : cases.length === 0 ? (
+          <div className="text-center py-12 px-4">
+            {showEmptyState ? (
+              <div className="space-y-4 max-w-md mx-auto">
+                <div className="h-12 w-12 mx-auto rounded-full bg-teal-50 flex items-center justify-center">
+                  <Activity className="h-6 w-6 text-teal-600" />
+                </div>
+                <div>
+                  <h3 className="font-medium text-slate-900 mb-1">
+                    Welcome to WardFlow
+                  </h3>
+                  <p className="text-sm text-slate-600">
+                    This is a prototype coordination app for the three biggest pain points:
+                    leave notifications, GL tracking, and discharge coordination.
+                    Load demo data to explore the workflow.
+                  </p>
+                </div>
+                <Button onClick={handleSeed} disabled={seeding} className="bg-teal-700 hover:bg-teal-800">
+                  <RefreshCw className={cn("h-4 w-4 mr-1", seeding && "animate-spin")} />
+                  Load demo data
+                </Button>
+              </div>
+            ) : (
+              <div className="text-sm text-slate-500 py-8">
+                No cases match this filter.
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="grid gap-2 sm:gap-3">
+            {cases.map((c) => (
+              <CaseCard
+                key={c.id}
+                caseItem={c}
+                onClick={() => handleCaseClick(c.id)}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Footer note */}
+        <div className="text-center text-xs text-slate-400 py-6">
+          WardFlow prototype · All actions logged · Single-ward pilot scope
+        </div>
+      </main>
+
+      {/* Drawer for case detail */}
+      <CaseDetailDrawer
+        caseId={drawerCaseId}
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        onCaseUpdated={handleCaseUpdated}
+      />
+
+      {/* Create case dialog */}
+      <CreateCaseDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        moduleType={activeModule}
+        onCreated={handleCaseUpdated}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,123 @@
+// WardFlow — Coordination App for Doctors
+// Note: SQLite for prototype; schema is Postgres-compatible for phase 2 swap.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  name        String
+  role        String   @default("MO") // MO | Specialist | HOD | Nurse | Coordinator | Billing
+  department  String?
+  avatarColor String   @default("#0F766E") // teal-700
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  casesCreated      Case[]            @relation("CaseCreator")
+  assignments       CaseAssignment[]
+  eventsLogged      CaseEvent[]
+  notifications     Notification[]
+}
+
+model Ward {
+  id        String  @id @default(cuid())
+  name      String  @unique // e.g., "Ward 5B — Medical"
+  code      String  @unique // e.g., "5B-MED"
+  cases     Case[]
+}
+
+// Polymorphic case: type discriminator + JSON payload for type-specific fields
+// This keeps the schema simple in MVP; phase 2 can split into typed tables.
+model Case {
+  id         String   @id @default(cuid())
+  type       String   // leave | gl | discharge
+  status     String   // see constants per type
+  priority   String   @default("normal") // low | normal | high | urgent
+  patientMrn String?  // nullable for leave (no patient involved)
+  patientName String?
+  wardId     String?
+  ward       Ward?    @relation(fields: [wardId], references: [id])
+  title      String   // human-readable summary
+  payload    String   // JSON string (SQLite has no JSON type)
+  createdById String
+  createdBy   User    @relation("CaseCreator", fields: [createdById], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  dueAt      DateTime?
+
+  assignments  CaseAssignment[]
+  events       CaseEvent[]
+  notifications Notification[]
+
+  @@index([type, status])
+  @@index([wardId])
+  @@index([createdById])
+}
+
+model CaseAssignment {
+  id       String @id @default(cuid())
+  caseId   String
+  userId   String
+  role     String // owner | cover | reviewer | ack_required | billing | pharmacy | transport | family
+  ackAt    DateTime?
+  ackById  String?
+  ackNote  String?
+
+  case     Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  user     User @relation(fields: [userId], references: [id])
+
+  @@unique([caseId, userId, role])
+  @@index([caseId])
+  @@index([userId])
+}
+
+// Append-only audit log of everything that happens to a case
+model CaseEvent {
+  id        String   @id @default(cuid())
+  caseId    String
+  eventType String   // created | status_changed | ack | note | assignment_added | escalated
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  payload   String   // JSON string
+  createdAt DateTime @default(now())
+
+  case      Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId, createdAt])
+}
+
+model Notification {
+  id         String    @id @default(cuid())
+  caseId     String
+  recipientId String
+  channel    String    @default("in_app") // in_app | email | teams | sms
+  status     String    @default("pending") // pending | delivered | acked | escalated
+  message    String
+  ackAt      DateTime?
+  ackById    String?
+  createdAt  DateTime  @default(now())
+  dueAt      DateTime?
+
+  case       Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  recipient  User @relation(fields: [recipientId], references: [id])
+
+  @@index([recipientId, status])
+  @@index([caseId])
+}
+
+model Template {
+  id        String   @id @default(cuid())
+  type      String   // leave | gl | discharge
+  name      String
+  body      String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
