@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Plus, RefreshCw, Activity, Calendar, Shield, LogOut, Filter } from "lucide-react";
+import { Plus, RefreshCw, Activity, Calendar, Shield, LogOut, Filter, List, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -16,10 +16,12 @@ import { TabNav, type ModuleKey } from "@/components/wardflow/tab-nav";
 import { CaseCard, type CaseListItem } from "@/components/wardflow/case-card";
 import { CaseDetailDrawer } from "@/components/wardflow/case-detail-drawer";
 import { CreateCaseDialog } from "@/components/wardflow/create-case-dialog";
+import { LeaveCalendar } from "@/components/wardflow/leave-calendar";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 type FilterKey = "all" | "mine" | "attention";
+type LeaveView = "list" | "calendar";
 const FILTER_LABELS: Record<FilterKey, string> = {
   all: "All cases",
   mine: "My cases",
@@ -48,12 +50,14 @@ export default function Home() {
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [activeModule, setActiveModule] = useState<ModuleKey>("leave");
   const [filter, setFilter] = useState<FilterKey>("all");
+  const [leaveView, setLeaveView] = useState<LeaveView>("list");
   const [cases, setCases] = useState<CaseListItem[]>([]);
   const [loadingCases, setLoadingCases] = useState(false);
   const [drawerCaseId, setDrawerCaseId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const { toast } = useToast();
 
   const loadDashboard = useCallback(async () => {
@@ -100,6 +104,7 @@ export default function Home() {
         });
         await loadDashboard();
         await loadCases();
+        setRefreshKey((k) => k + 1);
       } else {
         throw new Error(data.error);
       }
@@ -118,6 +123,7 @@ export default function Home() {
   const handleCaseUpdated = useCallback(() => {
     loadDashboard();
     loadCases();
+    setRefreshKey((k) => k + 1);
   }, [loadDashboard, loadCases]);
 
   const counts = (["leave", "gl", "discharge"] as ModuleKey[]).reduce(
@@ -199,20 +205,64 @@ export default function Home() {
 
         {/* Action bar */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-slate-400" />
-            <Select value={filter} onValueChange={(v) => setFilter(v as FilterKey)}>
-              <SelectTrigger className="h-8 w-[180px] text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(Object.keys(FILTER_LABELS) as FilterKey[]).map((k) => (
-                  <SelectItem key={k} value={k}>
-                    {FILTER_LABELS[k]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex items-center gap-2 flex-wrap">
+            {activeModule === "leave" ? (
+              <>
+                {/* View toggle for leave */}
+                <div className="inline-flex items-center bg-slate-100 rounded-md p-0.5">
+                  <button
+                    onClick={() => setLeaveView("list")}
+                    className={cn(
+                      "inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium transition-colors",
+                      leaveView === "list" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-800"
+                    )}
+                  >
+                    <List className="h-3.5 w-3.5" />
+                    List
+                  </button>
+                  <button
+                    onClick={() => setLeaveView("calendar")}
+                    className={cn(
+                      "inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium transition-colors",
+                      leaveView === "calendar" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-800"
+                    )}
+                  >
+                    <CalendarDays className="h-3.5 w-3.5" />
+                    Calendar
+                  </button>
+                </div>
+                {leaveView === "list" && (
+                  <Select value={filter} onValueChange={(v) => setFilter(v as FilterKey)}>
+                    <SelectTrigger className="h-8 w-[180px] text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(Object.keys(FILTER_LABELS) as FilterKey[]).map((k) => (
+                        <SelectItem key={k} value={k}>
+                          {FILTER_LABELS[k]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </>
+            ) : (
+              <>
+                <Filter className="h-4 w-4 text-slate-400" />
+                <Select value={filter} onValueChange={(v) => setFilter(v as FilterKey)}>
+                  <SelectTrigger className="h-8 w-[180px] text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(FILTER_LABELS) as FilterKey[]).map((k) => (
+                      <SelectItem key={k} value={k}>
+                        {FILTER_LABELS[k]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </>
+            )}
           </div>
           <Button
             onClick={() => setCreateOpen(true)}
@@ -225,8 +275,10 @@ export default function Home() {
           </Button>
         </div>
 
-        {/* Cases list */}
-        {loadingCases ? (
+        {/* Cases list or Calendar */}
+        {activeModule === "leave" && leaveView === "calendar" ? (
+          <LeaveCalendar onCaseClick={handleCaseClick} refreshKey={refreshKey} />
+        ) : loadingCases ? (
           <div className="space-y-2">
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-20 bg-white border border-slate-200 rounded-lg animate-pulse" />

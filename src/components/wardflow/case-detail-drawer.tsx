@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StatusBadge, PriorityBadge, UserAvatar } from "./badges";
+import { GlDrafter } from "./gl-drafter";
 import {
   ROLE_LABELS,
   CASE_STATUSES,
@@ -188,7 +189,12 @@ export function CaseDetailDrawer({ caseId, open, onClose, onCaseUpdated }: CaseD
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && handleClose()}>
-      <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col">
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-2xl p-0 flex flex-col"
+        onInteractOutside={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => e.preventDefault()}
+      >
         <SheetHeader className="px-4 sm:px-6 py-4 border-b bg-card flex-shrink-0">
           {loading ? (
             <div className="space-y-2">
@@ -285,6 +291,13 @@ export function CaseDetailDrawer({ caseId, open, onClose, onCaseUpdated }: CaseD
                       </div>
                     ))}
                   </div>
+                </section>
+              )}
+
+              {/* GL AI Drafter — only for GL cases */}
+              {detail.type === "gl" && (
+                <section>
+                  <GlDrafter caseId={detail.id} />
                 </section>
               )}
 
@@ -405,7 +418,7 @@ export function CaseDetailDrawer({ caseId, open, onClose, onCaseUpdated }: CaseD
 
       {/* Status change dialog */}
       <Dialog open={statusDialogOpen} onOpenChange={setStatusDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md" onInteractOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Update status</DialogTitle>
             <DialogDescription>
