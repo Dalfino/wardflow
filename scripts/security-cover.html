@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;900&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: 794px 1123px; margin: 0; }
+  :root {
+    --page-bg: #f4f3f2;
+    --header-fill: #665e47;
+    --cover-block: #585241;
+    --border: #c6bea5;
+    --icon: #af9545;
+    --accent: #917521;
+    --text-primary: #181715;
+    --text-muted: #8e8c85;
+    --c-bg: #f4f3f2;
+    --c-accent: #917521;
+    --c-text: #181715;
+    --c-muted: #8e8c85;
+    --c-mid: #665e47;
+  }
+  html, body {
+    margin: 0; padding: 0;
+    width: 794px; height: 1123px;
+    background: var(--c-bg);
+    font-family: 'Inter', 'Noto Sans SC', sans-serif;
+    color: var(--c-text);
+  }
+  @media screen {
+    html { height: auto; display: flex; justify-content: center; min-height: 100vh; background: var(--c-bg); }
+    body { transform-origin: top center; scale: min(1, calc(100vw / 794), calc(100vh / 1123)); margin: 0 auto; box-shadow: 0 0 60px rgba(0,0,0,0.15); }
+  }
+  .cover { position: relative; width: 794px; height: 1123px; border: none; outline: none; box-shadow: none; }
+
+  /* Layer 1 - background grid (clipped) */
+  .layer-bg {
+    position: absolute; inset: 0; overflow: hidden; z-index: 1;
+    background-image:
+      linear-gradient(to right, rgba(145,117,33,0.05) 0.5px, transparent 0.5px),
+      linear-gradient(to bottom, rgba(145,117,33,0.05) 0.5px, transparent 0.5px);
+    background-size: 50px 50px;
+  }
+
+  /* Layer 2 - structure */
+  .layer-lines { position: absolute; inset: 0; z-index: 2; }
+  .anchor-line {
+    position: absolute;
+    left: 95px; top: 112px; bottom: 112px;
+    width: 8px;
+    background: var(--c-accent);
+  }
+
+  /* Layer 3 - content */
+  .layer-text { position: absolute; inset: 0; z-index: 3; }
+  .kicker {
+    position: absolute; left: 155px; top: 168px;
+    font-size: 16pt; font-weight: 400;
+    letter-spacing: 3pt; text-transform: uppercase;
+    color: var(--c-text); opacity: 0.6;
+    max-width: 560px;
+  }
+  .hero {
+    position: absolute; left: 155px; top: 300px;
+    font-size: 54pt; font-weight: 900; line-height: 1.15;
+    color: var(--c-text);
+    max-width: 580px;
+  }
+  .summary {
+    position: absolute; left: 155px; top: 596px;
+    font-size: 17pt; font-weight: 400; line-height: 1.6;
+    color: var(--c-text); opacity: 0.85;
+    max-width: 476px;
+  }
+  .meta {
+    position: absolute; left: 155px; top: 852px;
+    font-size: 18pt; font-weight: 500; line-height: 1.5;
+    color: var(--c-text);
+  }
+  .meta .sub { font-size: 16pt; font-weight: 400; color: var(--c-muted); }
+  .footer {
+    position: absolute; left: 155px; top: 1010px;
+    font-size: 16pt; font-weight: 400;
+    letter-spacing: 3pt; text-transform: uppercase;
+    color: var(--c-text); opacity: 0.6;
+  }
+</style>
+</head>
+<body>
+  <div class="cover">
+    <div class="layer-bg"></div>
+    <div class="layer-lines">
+      <div class="anchor-line"></div>
+    </div>
+    <div class="layer-text">
+      <div class="kicker">Security Posture &amp; Purple Teaming Strategy</div>
+      <div class="hero">WardFlow<br>Security<br>Program</div>
+      <div class="summary">
+        Threat landscape research, stack exposure audit, and an agile
+        purple-teaming operating model for a hospital-internal coordination
+        platform: assume new vulnerabilities will keep coming, audit
+        continuously, and patch on a clock.
+      </div>
+      <div class="meta">
+        WardFlow Engineering Team<br>
+        <span class="sub">Internal Technical Report &middot; Version 1.0</span>
+      </div>
+      <div class="footer">October 2026 &middot; WardFlow Engineering</div>
+    </div>
+  </div>
+</body>
+</html>
