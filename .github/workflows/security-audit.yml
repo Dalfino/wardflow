@@ -1,0 +1,97 @@
+# WardFlow — Automated Security Audit Pipeline
+# Scheduled "purple team" posture: scans secrets, dependencies, code and configs.
+# Runs: every push/PR to main + every Monday 01:30 UTC + manual trigger.
+# High/critical findings fail the build.
+
+name: security-audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "30 1 * * 1" # every Monday 01:30 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets-scan:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  deps-scan:
+    name: Dependencies (npm audit + OSV)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: npm audit (fail on high+)
+        run: |
+          npm ci --ignore-scripts || npm install --package-lock-only --ignore-scripts
+          npm audit --audit-level=high
+      - name: OSV-Scanner (lockfile cross-check)
+        uses: google/osv-scanner-action/osv-scanner-action@v2
+        continue-on-error: false
+        with:
+          scan-args: |-
+            --format=table
+            --recurse
+            ./package-lock.json
+
+  code-scan:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: semgrep (security audit ruleset)
+        run: semgrep scan --config=p/security-audit --config=p/typescript --error --severity=ERROR
+
+  config-scan:
+    name: Config & IaC (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: trivy fs (misconfig + license + vuln)
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scan-ref: "."
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+
+  audit-summary:
+    name: Summary
+    needs: [secrets-scan, deps-scan, code-scan, config-scan]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Aggregate result
+        run: |
+          echo "secrets: ${{ needs.secrets-scan.result }}"
+          echo "deps:    ${{ needs.deps-scan.result }}"
+          echo "code:    ${{ needs.code-scan.result }}"
+          echo "config:  ${{ needs.config-scan.result }}"
+          if [ "${{ needs.secrets-scan.result }}" != "success" ] || \
+             [ "${{ needs.deps-scan.result }}" != "success" ] || \
+             [ "${{ needs.code-scan.result }}" != "success" ] || \
+             [ "${{ needs.config-scan.result }}" != "success" ]; then
+            echo "::error::Security audit failed — see individual jobs."
+            exit 1
+          fi
+          echo "All security gates passed."

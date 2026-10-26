@@ -58,3 +58,4 @@ server.log
 *.sqlite
 *.sqlite3
 /dev.pid
+security-report-*.txt
