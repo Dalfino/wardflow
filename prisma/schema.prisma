@@ -121,3 +121,23 @@ model Template {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+// Formal email audit trail — every notification email attempt (Graph or mock)
+model EmailLog {
+  id             String   @id @default(cuid())
+  caseId         String?
+  category       String   // case-created | case-status | handover
+  recipientEmail String
+  recipientName  String
+  recipientRole  String
+  subject        String
+  bodyPreview    String
+  status         String   // sent | mocked | failed
+  provider       String   // microsoft-graph | mock
+  error          String?
+  createdAt      DateTime @default(now())
+
+  @@index([caseId])
+  @@index([status])
+  @@index([createdAt])
+}

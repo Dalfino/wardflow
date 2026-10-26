@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { createCaseSchema, sanitizeText } from "@/lib/validation";
+import { rateLimit, clientKey, tooManyRequests } from "@/lib/rate-limit";
 
 // GET /api/cases?type=leave&filter=mine|attention|all
 export async function GET(req: NextRequest) {
@@ -110,15 +112,26 @@ export async function GET(req: NextRequest) {
 
 // POST /api/cases — create a new case
 export async function POST(req: NextRequest) {
+  // Rate limit: 20 case creations per minute per IP
+  const rl = rateLimit(clientKey(req, "cases:post"), { limit: 20, windowMs: 60_000 });
+  if (!rl.allowed) return tooManyRequests(rl.retryAfterSec);
+
   try {
     const user = await getCurrentUser();
-    const body = await req.json();
+    const raw = await req.json();
 
-    const { type, status, priority, patientMrn, patientName, wardId, title, payload, dueAt, assignments } = body;
-
-    if (!type || !title) {
-      return NextResponse.json({ error: "Type and title are required" }, { status: 400 });
+    // Validate + sanitize
+    const parsed = createCaseSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid input", issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) },
+        { status: 400 }
+      );
     }
+    const { type, status, priority, patientMrn, patientName, wardId, title, payload, dueAt, assignments } = parsed.data;
+
+    const cleanTitle = sanitizeText(title);
+    const cleanPatientName = patientName ? sanitizeText(patientName) : null;
 
     const newCase = await db.case.create({
       data: {
@@ -126,9 +139,9 @@ export async function POST(req: NextRequest) {
         status: status || (type === "leave" ? "submitted" : type === "gl" ? "submitted" : "clinically_ready"),
         priority: priority || "normal",
         patientMrn: patientMrn || null,
-        patientName: patientName || null,
+        patientName: cleanPatientName,
         wardId: wardId || null,
-        title,
+        title: cleanTitle,
         payload: JSON.stringify(payload || {}),
         createdById: user.id,
         dueAt: dueAt ? new Date(dueAt) : null,
@@ -172,11 +185,31 @@ export async function POST(req: NextRequest) {
         data: {
           caseId: newCase.id,
           recipientId: a.userId,
-          message: `New ${type.toUpperCase()} case requires your ${roleLabel}: ${title}`,
+          message: `New ${type.toUpperCase()} case requires your ${roleLabel}: ${cleanTitle}`,
           status: "pending",
           dueAt: dueAt ? new Date(dueAt) : null,
         },
       });
+    }
+
+    // Fire the formal notification emails (async, non-blocking for the response)
+    try {
+      const { notifyCaseCreated } = await import("@/lib/email");
+      await notifyCaseCreated({
+        caseId: newCase.id,
+        type,
+        title: cleanTitle,
+        creatorName: user.name,
+        dueAt: dueAt ? new Date(dueAt) : null,
+        recipients: finalAssignments.map((a) => ({
+          email: a.user.email,
+          name: a.user.name,
+          role: a.role,
+        })),
+      });
+    } catch (emailErr) {
+      // Email failure must NEVER block case creation
+      console.error("Email dispatch failed (non-blocking):", emailErr);
     }
 
     return NextResponse.json({ case: newCase });

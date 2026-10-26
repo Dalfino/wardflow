@@ -34,6 +34,8 @@ import {
 import { cn } from "@/lib/utils";
 import { StatusBadge, PriorityBadge, UserAvatar } from "./badges";
 import { GlDrafter } from "./gl-drafter";
+import { HandoverBrief } from "./handover-brief";
+import { VoiceNote } from "./voice-note";
 import {
   ROLE_LABELS,
   CASE_STATUSES,
@@ -301,6 +303,13 @@ export function CaseDetailDrawer({ caseId, open, onClose, onCaseUpdated }: CaseD
                 </section>
               )}
 
+              {/* SBAR handover brief — for anyone who isn't the owner (covering/interested staff) */}
+              {!detail.isOwner && (
+                <section>
+                  <HandoverBrief caseId={detail.id} />
+                </section>
+              )}
+
               {/* Assignments */}
               <section>
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2 flex items-center gap-1">
@@ -400,15 +409,23 @@ export function CaseDetailDrawer({ caseId, open, onClose, onCaseUpdated }: CaseD
                     rows={3}
                     className="resize-none"
                   />
-                  <Button
-                    onClick={handleAddNote}
-                    disabled={!noteText.trim()}
-                    size="sm"
-                    className="w-full sm:w-auto"
-                  >
-                    <Send className="h-3.5 w-3.5 mr-1" />
-                    Post note
-                  </Button>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <VoiceNote
+                      onTranscript={(text, isFinal) => {
+                        if (isFinal) {
+                          setNoteText((prev) => (prev ? `${prev} ${text}` : text));
+                        }
+                      }}
+                    />
+                    <Button
+                      onClick={handleAddNote}
+                      disabled={!noteText.trim()}
+                      size="sm"
+                    >
+                      <Send className="h-3.5 w-3.5 mr-1" />
+                      Post note
+                    </Button>
+                  </div>
                 </div>
               </section>
             </div>

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { addEventSchema, sanitizeText } from "@/lib/validation";
+import { rateLimit, clientKey, tooManyRequests } from "@/lib/rate-limit";
 
 // POST /api/cases/[id]/events — add a note or arbitrary event
 export async function POST(
@@ -10,8 +12,17 @@ export async function POST(
   try {
     const user = await getCurrentUser();
     const { id } = await params;
-    const body = await req.json();
-    const { note, eventType = "note" } = body;
+    const raw = await req.json();
+
+    const parsed = addEventSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid input", issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) },
+        { status: 400 }
+      );
+    }
+    const { note: rawNote, eventType = "note" } = parsed.data;
+    const note = sanitizeText(rawNote);
 
     if (!note || typeof note !== "string") {
       return NextResponse.json({ error: "Note is required" }, { status: 400 });

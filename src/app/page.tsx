@@ -58,7 +58,21 @@ export default function Home() {
   const [createOpen, setCreateOpen] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [isOnline, setIsOnline] = useState(true);
   const { toast } = useToast();
+
+  // Offline detection — robustness: doctors must know when actions can't reach the server
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    setIsOnline(navigator.onLine);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -142,19 +156,33 @@ export default function Home() {
   const showEmptyState = !hasAnyData && !loadingCases && cases.length === 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col garden-bg relative">
+      {/* Ambient floating petals — decorative, pointer-events-none, aria-hidden */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="garden-float absolute top-[12%] left-[6%] h-16 w-16 rounded-full bg-[#d9a3a9]/10 blur-2xl" />
+        <div className="garden-float absolute top-[45%] right-[8%] h-24 w-24 rounded-full bg-[#a48fc0]/10 blur-3xl" style={{ animationDelay: "-4s" }} />
+        <div className="garden-float absolute bottom-[18%] left-[30%] h-20 w-20 rounded-full bg-[#5f8d75]/10 blur-2xl" style={{ animationDelay: "-8s" }} />
+      </div>
+
+      {/* Offline banner */}
+      {!isOnline && (
+        <div className="bg-amber-100 border-b border-amber-200 text-amber-900 text-xs px-4 py-2 text-center sticky top-0 z-50">
+          You're offline — actions will fail until the connection returns. Your data is safe.
+        </div>
+      )}
+
       {/* Header */}
-      <header className="border-b bg-white sticky top-0 z-40">
+      <header className="border-b bg-white/85 backdrop-blur-md sticky top-0 z-40 shadow-[0_1px_0_rgba(61,74,62,0.04)]">
         <div className="mx-auto max-w-6xl px-3 sm:px-4 py-2 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="h-8 w-8 rounded-md bg-teal-700 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-[#5f8d75] to-[#40573f] flex items-center justify-center text-white font-bold text-sm flex-shrink-0 shadow-sm">
               W
             </div>
             <div className="min-w-0">
-              <div className="font-semibold text-sm sm:text-base text-slate-900 truncate">
+              <div className="font-semibold text-sm sm:text-base text-[#3d4a3e] truncate">
                 WardFlow
               </div>
-              <div className="text-[10px] sm:text-xs text-slate-500 truncate">
+              <div className="text-[10px] sm:text-xs text-[#7a8579] truncate">
                 Coordination app for doctors
               </div>
             </div>
@@ -173,7 +201,7 @@ export default function Home() {
               <span className="hidden sm:inline ml-1">Reset demo</span>
             </Button>
             {dashboard?.user && (
-              <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-slate-50">
+              <div className="flex items-center gap-2 px-2 py-1 rounded-xl bg-[#eef3ec]">
                 <UserAvatar
                   name={dashboard.user.name}
                   color={dashboard.user.avatarColor}
@@ -267,7 +295,7 @@ export default function Home() {
           <Button
             onClick={() => setCreateOpen(true)}
             size="sm"
-            className="bg-teal-700 hover:bg-teal-800"
+            className="bg-[#5f8d75] hover:bg-[#4d7560] rounded-xl shadow-sm"
           >
             <Plus className="h-4 w-4 mr-1" />
             <span className="hidden sm:inline">New</span>{" "}
@@ -287,21 +315,21 @@ export default function Home() {
         ) : cases.length === 0 ? (
           <div className="text-center py-12 px-4">
             {showEmptyState ? (
-              <div className="space-y-4 max-w-md mx-auto">
-                <div className="h-12 w-12 mx-auto rounded-full bg-teal-50 flex items-center justify-center">
-                  <Activity className="h-6 w-6 text-teal-600" />
+              <div className="space-y-4 max-w-md mx-auto bloom-in">
+                <div className="h-14 w-14 mx-auto rounded-2xl bg-gradient-to-br from-[#5f8d75]/20 to-[#d9a3a9]/20 flex items-center justify-center">
+                  <Activity className="h-7 w-7 text-[#5f8d75]" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-slate-900 mb-1">
+                  <h3 className="font-medium text-[#3d4a3e] mb-1">
                     Welcome to WardFlow
                   </h3>
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-[#7a8579]">
                     This is a prototype coordination app for the three biggest pain points:
                     leave notifications, GL tracking, and discharge coordination.
                     Load demo data to explore the workflow.
                   </p>
                 </div>
-                <Button onClick={handleSeed} disabled={seeding} className="bg-teal-700 hover:bg-teal-800">
+                <Button onClick={handleSeed} disabled={seeding} className="bg-[#5f8d75] hover:bg-[#4d7560] rounded-xl">
                   <RefreshCw className={cn("h-4 w-4 mr-1", seeding && "animate-spin")} />
                   Load demo data
                 </Button>
@@ -313,7 +341,7 @@ export default function Home() {
             )}
           </div>
         ) : (
-          <div className="grid gap-2 sm:gap-3">
+          <div className="grid gap-2 sm:gap-3 bloom-stagger">
             {cases.map((c) => (
               <CaseCard
                 key={c.id}
@@ -325,7 +353,7 @@ export default function Home() {
         )}
 
         {/* Footer note */}
-        <div className="text-center text-xs text-slate-400 py-6">
+        <div className="text-center text-[11px] text-[#7a8579]/70 py-6">
           WardFlow prototype · All actions logged · Single-ward pilot scope
         </div>
       </main>

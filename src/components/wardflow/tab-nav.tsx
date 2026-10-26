@@ -34,7 +34,7 @@ export function TabNav({ active, onChange, counts }: TabNavProps) {
                 className={cn(
                   "flex items-center gap-2 px-3 sm:px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
                   isActive
-                    ? "border-teal-600 text-teal-700"
+                    ? "border-[#5f8d75] text-[#4d7560]"
                     : "border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300"
                 )}
                 aria-current={isActive ? "page" : undefined}

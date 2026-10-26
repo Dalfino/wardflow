@@ -1,17 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { updateCaseSchema } from "@/lib/validation";
+import { rateLimit, clientKey, tooManyRequests } from "@/lib/rate-limit";
 
 // PATCH /api/cases/[id] — update status, priority, payload
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  // Rate limit: 60 updates per minute per IP
+  const rl = rateLimit(clientKey(req, "cases:patch"), { limit: 60, windowMs: 60_000 });
+  if (!rl.allowed) return tooManyRequests(rl.retryAfterSec);
+
   try {
     const user = await getCurrentUser();
     const { id } = await params;
-    const body = await req.json();
-    const { status, priority, payload, dueAt } = body;
+    const raw = await req.json();
+
+    const parsed = updateCaseSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid input", issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) },
+        { status: 400 }
+      );
+    }
+    const { status, priority, payload, dueAt, note } = parsed.data;
 
     const existing = await db.case.findUnique({ where: { id } });
     if (!existing) {
@@ -36,10 +50,34 @@ export async function PATCH(
           payload: JSON.stringify({
             from: existing.status,
             to: status,
-            note: body.note || "",
+            note: note || "",
           }),
         },
       });
+
+      // Fire formal status-change emails (non-blocking)
+      try {
+        const assignments = await db.caseAssignment.findMany({
+          where: { caseId: id },
+          include: { user: { select: { email: true, name: true } } },
+        });
+        const { notifyCaseStatusChanged } = await import("@/lib/email");
+        await notifyCaseStatusChanged({
+          caseId: id,
+          type: existing.type,
+          title: existing.title,
+          fromStatus: existing.status,
+          toStatus: status,
+          actorName: user.name,
+          recipients: assignments.map((a) => ({
+            email: a.user.email,
+            name: a.user.name,
+            role: a.role,
+          })),
+        });
+      } catch (emailErr) {
+        console.error("Status email failed (non-blocking):", emailErr);
+      }
 
       // If status moved to "active" (leave) or "ready_to_discharge" / "discharged", update assignments
       if (status === "discharged") {

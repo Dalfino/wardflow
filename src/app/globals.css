@@ -43,73 +43,78 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/*
+ * WardFlow "Secret Garden" theme
+ * Soft pastel botanical palette — sage, blush, cream, lavender.
+ * Calm for a hospital, warm enough to not feel sterile.
+ */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+  --background: #faf8f4;
+  --foreground: #3d4a3e;
+  --card: #ffffff;
+  --card-foreground: #3d4a3e;
+  --popover: #ffffff;
+  --popover-foreground: #3d4a3e;
+  --primary: #5f8d75;
+  --primary-foreground: #ffffff;
+  --secondary: #eef3ec;
+  --secondary-foreground: #40573f;
+  --muted: #f4f1ea;
+  --muted-foreground: #7a8579;
+  --accent: #f3e8ee;
+  --accent-foreground: #6b4a5c;
+  --destructive: #c0566b;
+  --border: #e5e2d8;
+  --input: #e5e2d8;
+  --ring: #5f8d75;
+  --chart-1: #5f8d75;
+  --chart-2: #d9a3a9;
+  --chart-3: #a48fc0;
+  --chart-4: #e3c28f;
+  --chart-5: #8fb3c9;
+  --sidebar: #fbf9f5;
+  --sidebar-foreground: #3d4a3e;
+  --sidebar-primary: #5f8d75;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eef3ec;
+  --sidebar-accent-foreground: #40573f;
+  --sidebar-border: #e5e2d8;
+  --sidebar-ring: #5f8d75;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #232a26;
+  --foreground: #ede8dd;
+  --card: #2b332e;
+  --card-foreground: #ede8dd;
+  --popover: #2b332e;
+  --popover-foreground: #ede8dd;
+  --primary: #86b39a;
+  --primary-foreground: #1d2420;
+  --secondary: #36403a;
+  --secondary-foreground: #ede8dd;
+  --muted: #36403a;
+  --muted-foreground: #9aa89c;
+  --accent: #463a42;
+  --accent-foreground: #e8d5df;
+  --destructive: #d97b8c;
+  --border: #3c453f;
+  --input: #3c453f;
+  --ring: #86b39a;
+  --chart-1: #86b39a;
+  --chart-2: #d9a3a9;
+  --chart-3: #b3a0d1;
+  --chart-4: #e3c28f;
+  --chart-5: #9ec0d6;
+  --sidebar: #2b332e;
+  --sidebar-foreground: #ede8dd;
+  --sidebar-primary: #86b39a;
+  --sidebar-primary-foreground: #1d2420;
+  --sidebar-accent: #36403a;
+  --sidebar-accent-foreground: #ede8dd;
+  --sidebar-border: #3c453f;
+  --sidebar-ring: #86b39a;
 }
 
 @layer base {
@@ -118,5 +123,83 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Secret Garden — botanical background texture + keyframe animations */
+/* ------------------------------------------------------------------ */
+
+/* Soft floral field: layered radial "blooms" on an ivory meadow. Rendered
+   purely in CSS — no image requests, crisp at every DPI, ~0 bytes. */
+.garden-bg {
+  background-color: #faf8f4;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(217, 163, 169, 0.14) 0, transparent 26%),
+    radial-gradient(circle at 78% 8%, rgba(164, 143, 192, 0.12) 0, transparent 24%),
+    radial-gradient(circle at 88% 62%, rgba(95, 141, 117, 0.13) 0, transparent 30%),
+    radial-gradient(circle at 22% 74%, rgba(227, 194, 143, 0.14) 0, transparent 26%),
+    radial-gradient(circle at 55% 42%, rgba(143, 179, 201, 0.10) 0, transparent 28%),
+    radial-gradient(circle at 42% 88%, rgba(217, 163, 169, 0.10) 0, transparent 22%);
+}
+
+/* Delicate floating-petal drift (very slow, ambient, GPU-composited only) */
+@keyframes petal-drift {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(8px, -14px, 0) rotate(4deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+.garden-float {
+  animation: petal-drift 14s ease-in-out infinite;
+}
+
+/* Gentle entrance for cards and list items */
+@keyframes bloom-in {
+  0% { opacity: 0; transform: translateY(10px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.bloom-in {
+  animation: bloom-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Staggered children: apply .bloom-stagger > * to a list container */
+.bloom-stagger > * {
+  animation: bloom-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bloom-stagger > *:nth-child(1) { animation-delay: 0.02s; }
+.bloom-stagger > *:nth-child(2) { animation-delay: 0.06s; }
+.bloom-stagger > *:nth-child(3) { animation-delay: 0.10s; }
+.bloom-stagger > *:nth-child(4) { animation-delay: 0.14s; }
+.bloom-stagger > *:nth-child(5) { animation-delay: 0.18s; }
+.bloom-stagger > *:nth-child(6) { animation-delay: 0.22s; }
+.bloom-stagger > *:nth-child(7) { animation-delay: 0.26s; }
+.bloom-stagger > *:nth-child(8) { animation-delay: 0.30s; }
+.bloom-stagger > *:nth-child(n+9) { animation-delay: 0.34s; }
+
+/* Card hover: gentle lift + shadow like a leaf rising */
+.leaf-lift {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.25s ease;
+  will-change: transform;
+}
+.leaf-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -12px rgba(61, 74, 62, 0.25), 0 4px 10px -6px rgba(61, 74, 62, 0.10);
+}
+
+/* Respect users who prefer reduced motion — accessibility first */
+@media (prefers-reduced-motion: reduce) {
+  .garden-float,
+  .bloom-in,
+  .bloom-stagger > * {
+    animation: none;
+  }
+  .leaf-lift,
+  .leaf-lift:hover {
+    transition: none;
+    transform: none;
   }
 }

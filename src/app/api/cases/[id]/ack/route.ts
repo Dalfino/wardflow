@@ -1,17 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { ackSchema } from "@/lib/validation";
+import { rateLimit, clientKey, tooManyRequests } from "@/lib/rate-limit";
 
 // POST /api/cases/[id]/ack — acknowledge my assignment on this case
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const rl = rateLimit(clientKey(req, "cases:ack"), { limit: 60, windowMs: 60_000 });
+  if (!rl.allowed) return tooManyRequests(rl.retryAfterSec);
+
   try {
     const user = await getCurrentUser();
     const { id } = await params;
     const body = await req.json().catch(() => ({}));
-    const note = body.note || "";
+    const parsed = ackSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+    }
+    const note = parsed.data.note || "";
 
     const assignment = await db.caseAssignment.findFirst({
       where: { caseId: id, userId: user.id },

@@ -1,0 +1,18 @@
+{
+  "name": "WardFlow — Coordination for Doctors",
+  "short_name": "WardFlow",
+  "description": "Coordination app for the three biggest non-clinical pain points: leave, GL, and discharge.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf8f4",
+  "theme_color": "#5f8d75",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

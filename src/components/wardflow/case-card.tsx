@@ -42,7 +42,7 @@ export function CaseCard({ caseItem, onClick }: CaseCardProps) {
     <button
       onClick={onClick}
       className={cn(
-        "w-full text-left bg-white border rounded-lg p-3 sm:p-4 transition-all hover:shadow-md hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-1",
+        "w-full text-left bg-white border rounded-xl p-3 sm:p-4 transition-all hover:shadow-md hover:border-[#c8d4c6] focus:outline-none focus:ring-2 focus:ring-[#5f8d75]/40 focus:ring-offset-1 leaf-lift",
         caseItem.needsAttention
           ? "border-l-4 border-l-rose-400 shadow-sm"
           : "border-slate-200"
@@ -114,7 +114,7 @@ export function CaseCard({ caseItem, onClick }: CaseCardProps) {
             </span>
           )}
           {caseItem.myAssignment?.ackAt && (
-            <span className="inline-flex items-center text-teal-600" title="You've acknowledged">
+            <span className="inline-flex items-center text-[#5f8d75]" title="You've acknowledged">
               <CheckCircle2 className="h-3.5 w-3.5" />
             </span>
           )}

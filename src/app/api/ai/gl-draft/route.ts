@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { glDraftSchema } from "@/lib/validation";
+import { rateLimit, clientKey, tooManyRequests } from "@/lib/rate-limit";
 import ZAI from "z-ai-web-dev-sdk";
 
 // POST /api/ai/gl-draft
@@ -11,15 +13,23 @@ import ZAI from "z-ai-web-dev-sdk";
 // using the case's existing context (insurer, procedure, indication) + doctor's free-text note.
 // Async-first: the UI calls this from a background job, not in the critical path.
 export async function POST(req: NextRequest) {
+  // Strict rate limit — AI calls are expensive: 10/min per IP
+  const rl = rateLimit(clientKey(req, "ai:gl-draft"), { limit: 10, windowMs: 60_000 });
+  if (!rl.allowed) return tooManyRequests(rl.retryAfterSec);
+
   const t0 = Date.now();
   try {
     const user = await getCurrentUser();
-    const body = await req.json();
-    const { caseId, doctorNote } = body;
+    const raw = await req.json();
 
-    if (!caseId) {
-      return NextResponse.json({ error: "caseId is required" }, { status: 400 });
+    const parsed = glDraftSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid input", issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) },
+        { status: 400 }
+      );
     }
+    const { caseId, doctorNote } = parsed.data;
 
     const c = await db.case.findUnique({
       where: { id: caseId },

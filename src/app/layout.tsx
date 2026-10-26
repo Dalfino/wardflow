@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
@@ -21,11 +21,25 @@ export const metadata: Metadata = {
   icons: {
     icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
   },
+  manifest: "/manifest.json",
   openGraph: {
     title: "WardFlow",
     description: "Coordination app for doctors",
     siteName: "WardFlow",
     type: "website",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#5f8d75",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  // iOS PWA support — standalone when added to home screen
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "WardFlow",
   },
 };
 
